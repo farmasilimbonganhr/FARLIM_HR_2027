@@ -1,0 +1,429 @@
+DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Farmasi Limbongan — 2027 Leave & OT Portal</title>
+  <style>
+    :root {
+      --bg: #f4f7f5;
+      --card: #ffffff;
+      --ink: #132a22;
+      --muted: #587066;
+      --primary: #0f766e;
+      --primary-ink: #ffffff;
+      --border: #d7e3dd;
+      --ok: #15803d;
+      --warn: #b45309;
+      --bad: #b91c1c;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--ink); }
+    header {
+      background: var(--primary); color: var(--primary-ink);
+      padding: 14px 20px; display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 10px;
+    }
+    .container { max-width: 1120px; margin: 20px auto; padding: 0 16px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px; margin-bottom: 16px;
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .stat { background: #f8fbfa; border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .stat .label { font-size: 12px; color: var(--muted); }
+    .stat .val { font-size: 24px; font-weight: 700; margin-top: 4px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
+    input, select, textarea {
+      width: 100%; padding: 9px 10px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 14px; background: #fff;
+    }
+    button {
+      background: var(--primary); color: var(--primary-ink); border: 0;
+      padding: 9px 14px; border-radius: 8px; font-weight: 600; cursor: pointer;
+    }
+    button.secondary { background: #e6efea; color: var(--ink); }
+    button.danger { background: var(--bad); }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 9px 8px; text-align: left; }
+    .pill { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .Approved { background: #dcfce7; color: var(--ok); }
+    .Pending { background: #fef3c7; color: var(--warn); }
+    .Rejected { background: #fee2e2; color: var(--bad); }
+    .hidden { display: none; }
+    .msg { font-size: 13px; margin-top: 8px; color: var(--primary); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <strong>Farmasi Limbongan (M) Sdn. Bhd.</strong> · 2027 Leave &amp; OT System
+    </div>
+    <div id="sessionBar" class="hidden">
+      <span id="userBadge"></span>
+      <button class="secondary" onclick="logout()">Sign Out</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- LOGIN -->
+    <div id="loginCard" class="card" style="max-width:420px;margin:40px auto;">
+      <h2 style="margin-top:0;">Staff / HR Sign In (2027)</h2>
+      <label>Staff ID</label>
+      <input id="loginId" placeholder="e.g. HR001 or EMP001" />
+      <label>Password</label>
+      <input id="loginPass" type="password" placeholder="Enter password" />
+      <div style="margin-top:14px;">
+        <button style="width:100%;" onclick="login()">Sign In</button>
+      </div>
+      <div id="loginMsg" class="msg"></div>
+    </div>
+
+    <!-- APP -->
+    <div id="appView" class="hidden">
+      <div class="tabs">
+        <button class="secondary" onclick="showTab('submitTab')">Apply Leave / Log OT</button>
+        <button class="secondary" onclick="showTab('myTab')">My Submissions</button>
+        <button id="hrDashBtn" class="secondary hidden" onclick="showTab('hrTab')">HR Daily Leave &amp; Approvals</button>
+        <button id="payrollBtn" class="secondary hidden" onclick="showTab('payrollTab')">2027 Payroll Back End</button>
+      </div>
+
+      <!-- BALANCES -->
+      <div class="grid" style="margin-bottom:16px;">
+        <div class="stat"><div class="label">Annual Leave Left (2027)</div><div id="balAl" class="val">-</div></div>
+        <div class="stat"><div class="label">Paid Medical Leave Left</div><div id="balMc" class="val">-</div></div>
+        <div class="stat"><div class="label">Logged OT Hours</div><div id="balOt" class="val">-</div></div>
+        <div class="stat"><div class="label">Logged PH OT Hours</div><div id="balPhOt" class="val">-</div></div>
+      </div>
+
+      <!-- SUBMIT -->
+      <div id="submitTab" class="card">
+        <h3 style="margin-top:0;">Submit Leave, Emergency Leave, MC, or OT</h3>
+        <div class="grid">
+          <div>
+            <label>Category</label>
+            <select id="category" onchange="toggleFormFields()">
+              <option value="LEAVE">Leave / MC</option>
+              <option value="OT">Overtime (OT / PH OT)</option>
+            </select>
+          </div>
+          <div>
+            <label>Type</label>
+            <select id="reqType" onchange="toggleFormFields()">
+              <option value="AL">Annual Leave (AL)</option>
+              <option value="EL">Emergency Leave (EL)</option>
+              <option value="MC">Medical Leave (MC)</option>
+              <option value="HALF_DAY">Half Day (0.5)</option>
+              <option value="MARITAL">Marital Leave</option>
+              <option value="MATERNITY">Maternity Leave</option>
+              <option value="PATERNITY">Paternity Leave</option>
+              <option value="UP">Unpaid Leave (UP)</option>
+            </select>
+          </div>
+          <div>
+            <label>Start Date</label>
+            <input id="startDate" type="date" onchange="calcDays()" />
+          </div>
+          <div id="endDateWrap">
+            <label>End Date</label>
+            <input id="endDate" type="date" onchange="calcDays()" />
+          </div>
+          <div>
+            <label id="valLabel">Days (Excl. Sundays)</label>
+            <input id="reqValue" type="number" step="0.5" min="0.5" value="1" />
+          </div>
+        </div>
+
+        <div id="mcUploadWrap" class="hidden">
+          <label>Digital Medical Certificate (PDF / Image → farmasilimbongan.hr@gmail.com Drive)</label>
+          <input id="mcFile" type="file" accept="image/*,application/pdf" />
+        </div>
+
+        <label>Reason / Remarks</label>
+        <textarea id="reason" rows="2" placeholder="Optional notes..."></textarea>
+
+        <div style="margin-top:12px;">
+          <button onclick="submitRequest()">Submit</button>
+          <span id="submitMsg" class="msg" style="margin-left:10px;"></span>
+        </div>
+      </div>
+
+      <!-- MY SUBMISSIONS -->
+      <div id="myTab" class="card hidden">
+        <h3 style="margin-top:0;">My Submissions</h3>
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Type</th><th>Dates</th><th>Qty</th><th>MC</th><th>Status</th></tr>
+          </thead>
+          <tbody id="myRows"></tbody>
+        </table>
+      </div>
+
+      <!-- HR DASHBOARD -->
+      <div id="hrTab" class="card hidden">
+        <h3 style="margin-top:0;">Daily Leave Tracker (HR &amp; Director)</h3>
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;">
+          <label style="margin:0;">Date:</label>
+          <input id="dashDate" type="date" style="max-width:190px;" onchange="renderDailyLeave()" />
+          <strong id="onLeaveCount">0 staff on leave</strong>
+        </div>
+        <ul id="onLeaveList"></ul>
+
+        <h3>Pending Approvals</h3>
+        <table>
+          <thead>
+            <tr><th>Staff</th><th>Type</th><th>Dates</th><th>Qty</th><th>MC</th><th>Status</th><th>Action</th></tr>
+          </thead>
+          <tbody id="hrRows"></tbody>
+        </table>
+      </div>
+
+      <!-- PAYROLL BACK END -->
+      <div id="payrollTab" class="card hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h3 style="margin:0;">2027 Payroll Summary (27th–26th Cycle)</h3>
+          <button class="secondary" onclick="exportCsv()">Export CSV</button>
+        </div>
+        <table style="margin-top:10px;">
+          <thead>
+            <tr>
+              <th>Cycle</th><th>Staff</th><th>AL</th><th>MC</th>
+              <th>Marital</th><th>Mat/Pat</th><th>OT (hrs)</th><th>PH OT (hrs)</th>
+            </tr>
+          </thead>
+          <tbody id="payrollRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbxJDmeb-5xoUltpFgTRf6XEqSXRjkVD93Kh68Q5HD40Un6uUnWgC5nSHBHSSFDFOcrs/exec';
+
+    let session = { staffId: '', password: '', user: null };
+    let dashboardData = { submissions: [], payrollSummary: [] };
+
+    const todayISO = new Date().toISOString().slice(0, 10);
+    document.getElementById('startDate').value = todayISO;
+    document.getElementById('endDate').value = todayISO;
+    document.getElementById('dashDate').value = todayISO;
+
+    async function api(payload) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return res.json();
+    }
+
+    async function login() {
+      const staffId = document.getElementById('loginId').value.trim();
+      const password = document.getElementById('loginPass').value;
+      const out = await api({ action: 'login', staffId, password });
+      if (!out.ok) {
+        document.getElementById('loginMsg').textContent = out.error || 'Login failed.';
+        return;
+      }
+      session = { staffId, password, user: out.user };
+      document.getElementById('loginCard').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+      document.getElementById('sessionBar').classList.remove('hidden');
+      document.getElementById('userBadge').textContent = `${out.user.name} (${out.user.role}) `;
+
+      if (out.user.isHrOrDirector) {
+        document.getElementById('hrDashBtn').classList.remove('hidden');
+        document.getElementById('payrollBtn').classList.remove('hidden');
+      }
+      await refreshDashboard();
+    }
+
+    function logout() {
+      session = { staffId: '', password: '', user: null };
+      location.reload();
+    }
+
+    function showTab(id) {
+      ['submitTab', 'myTab', 'hrTab', 'payrollTab'].forEach(t => {
+        document.getElementById(t).classList.toggle('hidden', t !== id);
+      });
+    }
+
+    function toggleFormFields() {
+      const cat = document.getElementById('category').value;
+      const typeSel = document.getElementById('reqType');
+      if (cat === 'OT') {
+        typeSel.innerHTML = '<option value="OT">Normal OT</option><option value="PH_OT">Public Holiday OT (PH OT)</option>';
+        document.getElementById('endDateWrap').classList.add('hidden');
+        document.getElementById('mcUploadWrap').classList.add('hidden');
+        document.getElementById('valLabel').textContent = 'OT Hours';
+      } else {
+        typeSel.innerHTML = `
+          <option value="AL">Annual Leave (AL)</option>
+          <option value="EL">Emergency Leave (EL)</option>
+          <option value="MC">Medical Leave (MC)</option>
+          <option value="HALF_DAY">Half Day (0.5)</option>
+          <option value="MARITAL">Marital Leave</option>
+          <option value="MATERNITY">Maternity Leave</option>
+          <option value="PATERNITY">Paternity Leave</option>
+          <option value="UP">Unpaid Leave (UP)</option>`;
+        document.getElementById('endDateWrap').classList.remove('hidden');
+        document.getElementById('valLabel').textContent = 'Days (Excl. Sundays)';
+        toggleMcUpload();
+      }
+    }
+
+    function toggleMcUpload() {
+      const isMc = document.getElementById('category').value === 'LEAVE' &&
+                   document.getElementById('reqType').value === 'MC';
+      document.getElementById('mcUploadWrap').classList.toggle('hidden', !isMc);
+    }
+    document.getElementById('reqType').addEventListener('change', toggleMcUpload);
+
+    function calcDays() {
+      if (document.getElementById('reqType').value === 'HALF_DAY') {
+        document.getElementById('reqValue').value = 0.5;
+        return;
+      }
+      const s = new Date(document.getElementById('startDate').value + 'T00:00:00');
+      const e = new Date(document.getElementById('endDate').value + 'T00:00:00');
+      if (isNaN(s) || isNaN(e) || e < s) return;
+      let days = 0;
+      for (let d = new Date(s); d <= e; d.setDate(d.getDate() + 1)) {
+        if (d.getDay() !== 0) days += 1; // Exclude Sundays
+      }
+      document.getElementById('reqValue').value = Math.max(1, days);
+    }
+
+    function readFileAsBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const base64 = String(reader.result).split(',')[1] || '';
+          resolve({ name: file.name, mimeType: file.type, base64 });
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function submitRequest() {
+      const category = document.getElementById('category').value;
+      const type = document.getElementById('reqType').value;
+      const startDate = document.getElementById('startDate').value;
+      const endDate = category === 'OT' ? startDate : document.getElementById('endDate').value;
+      const value = Number(document.getElementById('reqValue').value);
+      const reason = document.getElementById('reason').value.trim();
+
+      let mcPayload = {};
+      const fileInput = document.getElementById('mcFile');
+      if (type === 'MC' && fileInput.files && fileInput.files[0]) {
+        const f = await readFileAsBase64(fileInput.files[0]);
+        mcPayload = { mcFileName: f.name, mcMimeType: f.mimeType, mcBase64: f.base64 };
+      }
+
+      document.getElementById('submitMsg').textContent = 'Submitting...';
+      const out = await api({
+        action: 'submitRequest',
+        staffId: session.staffId,
+        password: session.password,
+        category, type, startDate, endDate, value, reason,
+        ...mcPayload
+      });
+
+      if (!out.ok) {
+        document.getElementById('submitMsg').textContent = out.error || 'Submission failed.';
+        return;
+      }
+      document.getElementById('submitMsg').textContent = `Saved (${out.id}).`;
+      fileInput.value = '';
+      await refreshDashboard();
+    }
+
+    async function refreshDashboard() {
+      const out = await api({
+        action: 'getDashboard',
+        staffId: session.staffId,
+        password: session.password,
+        date: document.getElementById('dashDate').value
+      });
+      if (!out.ok) return;
+      dashboardData = out;
+
+      document.getElementById('balAl').textContent = `${out.balances.alRemaining} / ${out.balances.alTotal}`;
+      document.getElementById('balMc').textContent = `${out.balances.mcRemaining} / ${out.balances.mcTotal}`;
+      document.getElementById('balOt').textContent = out.balances.otHours;
+      document.getElementById('balPhOt').textContent = out.balances.phOtHours;
+
+      document.getElementById('myRows').innerHTML = out.submissions.map(s => `
+        <tr>
+          <td>${s.id}</td><td>${s.type}</td><td>${s.startDate} → ${s.endDate}</td>
+          <td>${s.value} ${s.unit}</td>
+          <td>${s.mcFileUrl ? `<a href="${s.mcFileUrl}" target="_blank">View MC</a>` : '-'}</td>
+          <td><span class="pill ${s.status}">${s.status}</span></td>
+        </tr>
+      `).join('');
+
+      if (session.user.isHrOrDirector) {
+        renderDailyLeave();
+        document.getElementById('hrRows').innerHTML = out.submissions.map(s => `
+          <tr>
+            <td>${s.name}</td><td>${s.type}</td><td>${s.startDate} → ${s.endDate}</td>
+            <td>${s.value} ${s.unit}</td>
+            <td>${s.mcFileUrl ? `<a href="${s.mcFileUrl}" target="_blank">View MC</a>` : '-'}</td>
+            <td><span class="pill ${s.status}">${s.status}</span></td>
+            <td>
+              <button onclick="review('${s.id}','Approved')">Approve</button>
+              <button class="danger" onclick="review('${s.id}','Rejected')">Reject</button>
+            </td>
+          </tr>
+        `).join('');
+
+        document.getElementById('payrollRows').innerHTML = out.payrollSummary.map(p => `
+          <tr>
+            <td>${p.cycle}</td><td>${p.name}</td><td>${p.al}</td><td>${p.mc}</td>
+            <td>${p.marital}</td><td>${p.maternityPaternity}</td><td>${p.ot}</td><td>${p.phOt}</td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    function renderDailyLeave() {
+      const target = document.getElementById('dashDate').value;
+      const onLeave = (dashboardData.submissions || []).filter(s =>
+        s.category === 'LEAVE' && s.status !== 'Rejected' &&
+        target >= String(s.startDate).slice(0, 10) &&
+        target <= String(s.endDate).slice(0, 10)
+      );
+      document.getElementById('onLeaveCount').textContent = `${onLeave.length} staff on leave`;
+      document.getElementById('onLeaveList').innerHTML = onLeave.length
+        ? onLeave.map(s => `<li>${s.name} — ${s.type} (${s.status})</li>`).join('')
+        : '<li>No staff scheduled on leave for this date.</li>';
+    }
+
+    async function review(submissionId, decision) {
+      await api({
+        action: 'reviewRequest',
+        staffId: session.staffId,
+        password: session.password,
+        submissionId, decision
+      });
+      await refreshDashboard();
+    }
+
+    function exportCsv() {
+      const rows = [['Cycle','Staff ID','Name','AL','MC','Marital','Mat/Pat','OT','PH OT']];
+      (dashboardData.payrollSummary || []).forEach(p => {
+        rows.push([p.cycle, p.staffId, p.name, p.al, p.mc, p.marital, p.maternityPaternity, p.ot, p.phOt]);
+      });
+      const csv = rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'farmasi_limbongan_2027_payroll.csv';
+      a.click();
+    }
+  </script>
+</body>
+</html>
